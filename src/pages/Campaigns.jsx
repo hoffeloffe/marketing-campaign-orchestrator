@@ -20,22 +20,17 @@ import {
   Select,
   MenuItem,
   OutlinedInput,
-  LinearProgress,
-  Fab,
 } from '@mui/material'
 import {
   Add as AddIcon,
   Edit as EditIcon,
   Visibility as ViewIcon,
-  TrendingUp,
 } from '@mui/icons-material'
 import api from '../services/api'
-
-const CHANNELS = [
-  { value: 'linkedin', label: 'LinkedIn' },
-  { value: 'twitter', label: 'Twitter/X' },
-  { value: 'slack', label: 'Slack' },
-]
+import { StatusChip } from '../shared/components/StatusChip'
+import { LoadingState } from '../shared/components/LoadingState'
+import { CHANNELS } from '../shared/constants/channels'
+import { computeCTR } from '../shared/lib/metrics'
 
 export default function Campaigns() {
   const navigate = useNavigate()
@@ -57,7 +52,7 @@ export default function Campaigns() {
   const createMutation = useMutation({
     mutationFn: api.createCampaign,
     onSuccess: () => {
-      queryClient.invalidateQueries(['campaigns'])
+      queryClient.invalidateQueries({ queryKey: ['campaigns'] })
       setCreateDialogOpen(false)
       setNewCampaign({
         name: '',
@@ -67,29 +62,17 @@ export default function Campaigns() {
         channels: [],
       })
     },
+    onError: (err) => {
+      alert(`Failed to create campaign: ${err.message}`)
+    },
   })
 
   const handleCreateCampaign = () => {
     createMutation.mutate(newCampaign)
   }
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'active': return 'success'
-      case 'scheduled': return 'info'
-      case 'completed': return 'default'
-      case 'draft': return 'warning'
-      default: return 'default'
-    }
-  }
-
   if (isLoading) {
-    return (
-      <Box sx={{ width: '100%' }}>
-        <LinearProgress />
-        <Typography sx={{ mt: 2 }}>Loading campaigns...</Typography>
-      </Box>
-    )
+    return <LoadingState label="Loading campaigns..." />
   }
 
   return (
@@ -116,11 +99,7 @@ export default function Campaigns() {
                   <Typography variant="h6" component="h2">
                     {campaign.name}
                   </Typography>
-                  <Chip
-                    label={campaign.status}
-                    color={getStatusColor(campaign.status)}
-                    size="small"
-                  />
+                  <StatusChip status={campaign.status} />
                 </Box>
                 
                 <Typography variant="body2" color="text.secondary" paragraph>
@@ -164,9 +143,7 @@ export default function Campaigns() {
                       <Box>
                         <Typography variant="body2" color="text.secondary">CTR</Typography>
                         <Typography variant="h6">
-                          {campaign.metrics.impressions > 0 
-                            ? ((campaign.metrics.clicks / campaign.metrics.impressions) * 100).toFixed(2)
-                            : 0}%
+                          {computeCTR(campaign.metrics.clicks, campaign.metrics.impressions)}%
                         </Typography>
                       </Box>
                     </Box>

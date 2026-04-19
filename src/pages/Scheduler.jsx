@@ -17,7 +17,6 @@ import {
   Select,
   MenuItem,
   TextField,
-  LinearProgress,
   IconButton,
   Avatar,
   List,
@@ -26,28 +25,20 @@ import {
   ListItemText,
   ListItemSecondaryAction,
   Divider,
-  Paper,
 } from '@mui/material'
 import {
   Schedule as ScheduleIcon,
-  Event as EventIcon,
   Today as TodayIcon,
   DateRange as DateRangeIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Add as AddIcon,
   Article as ArticleIcon,
   Image as ImageIcon,
   VideoLibrary as VideoIcon,
 } from '@mui/icons-material'
-// Removed DateTimePicker imports to avoid dependency issues
 import api from '../services/api'
-
-const CHANNELS = [
-  { value: 'linkedin', label: 'LinkedIn', color: '#0077B5' },
-  { value: 'twitter', label: 'Twitter/X', color: '#1DA1F2' },
-  { value: 'slack', label: 'Slack', color: '#4A154B' },
-]
+import { LoadingState } from '../shared/components/LoadingState'
+import { CHANNELS, CHANNEL_MAP } from '../shared/constants/channels'
 
 export default function Scheduler() {
   const queryClient = useQueryClient()
@@ -68,7 +59,7 @@ export default function Scheduler() {
   const scheduleMutation = useMutation({
     mutationFn: api.scheduleContent,
     onSuccess: () => {
-      queryClient.invalidateQueries(['content'])
+      queryClient.invalidateQueries({ queryKey: ['content'] })
       setScheduleDialogOpen(false)
       setSelectedContent(null)
       setScheduleData({
@@ -76,6 +67,9 @@ export default function Scheduler() {
         platform: '',
         scheduledAt: new Date(),
       })
+    },
+    onError: (err) => {
+      alert(`Failed to schedule content: ${err.message}`)
     },
   })
 
@@ -97,10 +91,7 @@ export default function Scheduler() {
     }
   }
 
-  const getChannelColor = (channel) => {
-    const channelData = CHANNELS.find(c => c.value === channel)
-    return channelData ? channelData.color : '#666'
-  }
+  const getChannelColor = (channel) => CHANNEL_MAP[channel]?.color ?? '#666'
 
   const scheduledContent = content?.filter(item => item.status === 'scheduled') || []
   const draftContent = content?.filter(item => item.status === 'draft') || []
@@ -116,12 +107,7 @@ export default function Scheduler() {
   }, {})
 
   if (contentLoading) {
-    return (
-      <Box sx={{ width: '100%' }}>
-        <LinearProgress />
-        <Typography sx={{ mt: 2 }}>Loading scheduler...</Typography>
-      </Box>
-    )
+    return <LoadingState label="Loading scheduler..." />
   }
 
   return (

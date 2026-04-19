@@ -1,19 +1,7 @@
 // API service for communicating with n8n webhooks
 const API_BASE_URL = import.meta.env.VITE_N8N_BASE_URL
 const API_KEY = import.meta.env.VITE_N8N_API_KEY
-// Check localStorage first, then fall back to env variable
-const getUseMockData = () => {
-  const savedSettings = localStorage.getItem('app-settings')
-  if (savedSettings) {
-    try {
-      const settings = JSON.parse(savedSettings)
-      return settings.useMockData
-    } catch (e) {
-      console.warn('Failed to parse saved settings')
-    }
-  }
-  return import.meta.env.VITE_USE_MOCK_DATA === 'true'
-}
+const USE_MOCK = import.meta.env.VITE_USE_MOCK_DATA === 'true'
 
 // Mock data for development
 const mockCampaigns = [
@@ -123,12 +111,16 @@ const makeRequest = async (endpoint, options = {}) => {
   }
 
   const response = await fetch(url, config)
-  
+
   if (!response.ok) {
-    throw new Error(`API request failed: ${response.status} ${response.statusText}`)
+    const body = await response.text().catch(() => '')
+    const err = new Error(`API ${response.status}: ${response.statusText}`)
+    err.status = response.status
+    err.body = body
+    throw err
   }
-  
-  return response.json()
+  const contentType = response.headers.get('content-type') ?? ''
+  return contentType.includes('application/json') ? response.json() : response.text()
 }
 
 // Mock delay to simulate API calls
@@ -138,7 +130,7 @@ const mockDelay = (ms = 500) => new Promise(resolve => setTimeout(resolve, ms))
 export const api = {
   // Campaigns
   async getCampaigns() {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       return mockCampaigns
     }
@@ -148,7 +140,7 @@ export const api = {
   },
 
   async getCampaign(id) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       return mockCampaigns.find(c => c.id === id)
     }
@@ -156,7 +148,7 @@ export const api = {
   },
 
   async createCampaign(campaign) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       const newCampaign = {
         ...campaign,
@@ -179,7 +171,7 @@ export const api = {
   },
 
   async updateCampaign(id, updates) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       const index = mockCampaigns.findIndex(c => c.id === id)
       if (index !== -1) {
@@ -196,7 +188,7 @@ export const api = {
 
   // Content
   async getContent(campaignId = null) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       return campaignId 
         ? mockContent.filter(c => c.campaignId === campaignId)
@@ -209,7 +201,7 @@ export const api = {
   },
 
   async createContent(content) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       const newContent = {
         ...content,
@@ -233,7 +225,7 @@ export const api = {
 
   // Scheduling
   async scheduleContent(scheduleData) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       return { success: true, scheduledCount: scheduleData.items?.length || 1 }
     }
@@ -245,7 +237,7 @@ export const api = {
 
   // Analytics
   async getAnalytics(campaignId = null) {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       return mockAnalytics
     }
@@ -257,7 +249,7 @@ export const api = {
 
   // Settings
   async testConnection() {
-    if (getUseMockData()) {
+    if (USE_MOCK) {
       await mockDelay()
       return { status: 'connected', message: 'Mock API connection successful' }
     }

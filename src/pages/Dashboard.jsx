@@ -8,9 +8,6 @@ import {
   CardContent,
   Typography,
   Button,
-  LinearProgress,
-  Chip,
-  Paper,
 } from '@mui/material'
 import {
   TrendingUp,
@@ -21,6 +18,8 @@ import {
 } from '@mui/icons-material'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import api from '../services/api'
+import { StatusChip } from '../shared/components/StatusChip'
+import { LoadingState } from '../shared/components/LoadingState'
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -70,12 +69,7 @@ export default function Dashboard() {
   ]
 
   if (campaignsLoading || analyticsLoading) {
-    return (
-      <Box sx={{ width: '100%' }}>
-        <LinearProgress />
-        <Typography sx={{ mt: 2 }}>Loading dashboard...</Typography>
-      </Box>
-    )
+    return <LoadingState label="Loading dashboard..." />
   }
 
   return (
@@ -161,14 +155,7 @@ export default function Dashboard() {
                       {campaign.channels.join(', ')}
                     </Typography>
                   </Box>
-                  <Chip
-                    label={campaign.status}
-                    color={
-                      campaign.status === 'active' ? 'success' :
-                      campaign.status === 'scheduled' ? 'info' : 'default'
-                    }
-                    size="small"
-                  />
+                  <StatusChip status={campaign.status} />
                 </Box>
               ))}
               <Button

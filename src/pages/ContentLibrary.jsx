@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Box,
@@ -18,10 +18,8 @@ import {
   Select,
   MenuItem,
   OutlinedInput,
-  LinearProgress,
   IconButton,
   Avatar,
-  Fab,
   Tabs,
   Tab,
 } from '@mui/material'
@@ -36,12 +34,9 @@ import {
   Article as ArticleIcon,
 } from '@mui/icons-material'
 import api from '../services/api'
-
-const CHANNELS = [
-  { value: 'linkedin', label: 'LinkedIn' },
-  { value: 'twitter', label: 'Twitter/X' },
-  { value: 'slack', label: 'Slack' },
-]
+import { StatusChip } from '../shared/components/StatusChip'
+import { LoadingState } from '../shared/components/LoadingState'
+import { CHANNELS } from '../shared/constants/channels'
 
 const CONTENT_TYPES = [
   { value: 'post', label: 'Social Post', icon: <ArticleIcon /> },
@@ -75,7 +70,7 @@ export default function ContentLibrary() {
   const createMutation = useMutation({
     mutationFn: api.createContent,
     onSuccess: () => {
-      queryClient.invalidateQueries(['content'])
+      queryClient.invalidateQueries({ queryKey: ['content'] })
       setCreateDialogOpen(false)
       setNewContent({
         campaignId: '',
@@ -86,19 +81,13 @@ export default function ContentLibrary() {
         tags: '',
       })
     },
+    onError: (err) => {
+      alert(`Failed to create content: ${err.message}`)
+    },
   })
 
   const handleCreateContent = () => {
     createMutation.mutate(newContent)
-  }
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'published': return 'success'
-      case 'scheduled': return 'info'
-      case 'draft': return 'warning'
-      default: return 'default'
-    }
   }
 
   const getTypeIcon = (type) => {
@@ -106,22 +95,24 @@ export default function ContentLibrary() {
     return contentType ? contentType.icon : <ArticleIcon />
   }
 
-  const filteredContent = content?.filter((item) => {
-    switch (filterTab) {
-      case 1: return item.status === 'draft'
-      case 2: return item.status === 'scheduled'
-      case 3: return item.status === 'published'
-      default: return true
-    }
-  }) || []
+  const counts = useMemo(() => {
+    if (!content) return { all: 0, draft: 0, scheduled: 0, published: 0 }
+    return content.reduce((acc, c) => {
+      acc.all++
+      acc[c.status] = (acc[c.status] ?? 0) + 1
+      return acc
+    }, { all: 0, draft: 0, scheduled: 0, published: 0 })
+  }, [content])
+
+  const filteredContent = useMemo(() => {
+    if (!content) return []
+    const statuses = ['all', 'draft', 'scheduled', 'published']
+    const target = statuses[filterTab]
+    return target === 'all' ? content : content.filter(c => c.status === target)
+  }, [content, filterTab])
 
   if (isLoading) {
-    return (
-      <Box sx={{ width: '100%' }}>
-        <LinearProgress />
-        <Typography sx={{ mt: 2 }}>Loading content...</Typography>
-      </Box>
-    )
+    return <LoadingState label="Loading content..." />
   }
 
   return (
@@ -142,10 +133,10 @@ export default function ContentLibrary() {
       {/* Filter Tabs */}
       <Card sx={{ mb: 3 }}>
         <Tabs value={filterTab} onChange={(e, newValue) => setFilterTab(newValue)}>
-          <Tab label={`All (${content?.length || 0})`} />
-          <Tab label={`Drafts (${content?.filter(c => c.status === 'draft').length || 0})`} />
-          <Tab label={`Scheduled (${content?.filter(c => c.status === 'scheduled').length || 0})`} />
-          <Tab label={`Published (${content?.filter(c => c.status === 'published').length || 0})`} />
+          <Tab label={`All (${counts.all})`} />
+          <Tab label={`Drafts (${counts.draft})`} />
+          <Tab label={`Scheduled (${counts.scheduled})`} />
+          <Tab label={`Published (${counts.published})`} />
         </Tabs>
       </Card>
 
@@ -169,11 +160,7 @@ export default function ContentLibrary() {
                       </Typography>
                     </Box>
                   </Box>
-                  <Chip
-                    label={item.status}
-                    color={getStatusColor(item.status)}
-                    size="small"
-                  />
+                  <StatusChip status={item.status} />
                 </Box>
                 
                 <Typography variant="body2" color="text.secondary" paragraph sx={{

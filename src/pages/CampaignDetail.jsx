@@ -25,11 +25,12 @@ import {
   ArrowBack as ArrowBackIcon,
   Edit as EditIcon,
   Add as AddIcon,
-  TrendingUp,
   Visibility,
 } from '@mui/icons-material'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import api from '../services/api'
+import { StatusChip } from '../shared/components/StatusChip'
+import { LoadingState } from '../shared/components/LoadingState'
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042']
 
@@ -54,12 +55,7 @@ export default function CampaignDetail() {
   })
 
   if (campaignLoading) {
-    return (
-      <Box sx={{ width: '100%' }}>
-        <LinearProgress />
-        <Typography sx={{ mt: 2 }}>Loading campaign...</Typography>
-      </Box>
-    )
+    return <LoadingState label="Loading campaign..." />
   }
 
   if (!campaign) {
@@ -71,17 +67,6 @@ export default function CampaignDetail() {
         </Button>
       </Box>
     )
-  }
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'active': return 'success'
-      case 'scheduled': return 'info'
-      case 'completed': return 'default'
-      case 'draft': return 'warning'
-      case 'published': return 'success'
-      default: return 'default'
-    }
   }
 
   return (
@@ -96,7 +81,7 @@ export default function CampaignDetail() {
             {campaign.name}
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1 }}>
-            <Chip label={campaign.status} color={getStatusColor(campaign.status)} />
+            <StatusChip status={campaign.status} size="medium" />
             <Typography variant="body2" color="text.secondary">
               {new Date(campaign.startDate).toLocaleDateString()} - {new Date(campaign.endDate).toLocaleDateString()}
             </Typography>
@@ -207,7 +192,7 @@ export default function CampaignDetail() {
                           </Box>
                         </TableCell>
                         <TableCell>
-                          <Chip label={item.status} color={getStatusColor(item.status)} size="small" />
+                          <StatusChip status={item.status} />
                         </TableCell>
                         <TableCell>
                           {item.scheduledAt ? new Date(item.scheduledAt).toLocaleString() : '-'}

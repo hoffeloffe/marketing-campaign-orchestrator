@@ -10,8 +10,6 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  LinearProgress,
-  Paper,
   Table,
   TableBody,
   TableCell,
@@ -26,7 +24,6 @@ import {
   TrendingDown,
   Remove as RemoveIcon,
   Download as DownloadIcon,
-  DateRange as DateRangeIcon,
 } from '@mui/icons-material'
 import {
   LineChart,
@@ -46,6 +43,14 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 import api from '../services/api'
+import { LoadingState } from '../shared/components/LoadingState'
+import { computeCTR } from '../shared/lib/metrics'
+
+const escapeCSV = (v) => {
+  const s = String(v ?? '')
+  const needsQuoting = /[",\n]/.test(s) || /^[=+\-@]/.test(s)
+  return needsQuoting ? `"${s.replace(/"/g, '""')}"` : s
+}
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8']
 
@@ -69,12 +74,7 @@ export default function Analytics() {
   })
 
   if (analyticsLoading) {
-    return (
-      <Box sx={{ width: '100%' }}>
-        <LinearProgress />
-        <Typography sx={{ mt: 2 }}>Loading analytics...</Typography>
-      </Box>
-    )
+    return <LoadingState label="Loading analytics..." />
   }
 
   const getTrendIcon = (current, previous) => {
@@ -90,7 +90,6 @@ export default function Analytics() {
   }
 
   const exportData = () => {
-    // Mock export functionality
     const csvContent = [
       ['Date', 'Impressions', 'Clicks', 'Engagement'],
       ...analytics.timeline.map(item => [
@@ -99,7 +98,7 @@ export default function Analytics() {
         item.clicks,
         item.engagement
       ])
-    ].map(row => row.join(',')).join('\n')
+    ].map(row => row.map(escapeCSV).join(',')).join('\n')
 
     const blob = new Blob([csvContent], { type: 'text/csv' })
     const url = window.URL.createObjectURL(blob)
@@ -384,9 +383,7 @@ export default function Analytics() {
                           {item.metrics.clicks.toLocaleString()}
                         </TableCell>
                         <TableCell align="right">
-                          {item.metrics.impressions > 0 
-                            ? ((item.metrics.clicks / item.metrics.impressions) * 100).toFixed(2)
-                            : 0}%
+                          {computeCTR(item.metrics.clicks, item.metrics.impressions)}%
                         </TableCell>
                       </TableRow>
                     ))}
