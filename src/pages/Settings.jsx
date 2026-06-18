@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import {
   Box,
   Typography,
@@ -30,8 +30,6 @@ import {
 import {
   Save as SaveIcon,
   NetworkCheck as TestIcon,
-  Add as AddIcon,
-  Delete as DeleteIcon,
   Edit as EditIcon,
   CheckCircle as CheckCircleIcon,
   Error as ErrorIcon,
