@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Box,
@@ -11,7 +11,6 @@ import {
   Select,
   MenuItem,
   LinearProgress,
-  Paper,
   Table,
   TableBody,
   TableCell,
@@ -26,10 +25,8 @@ import {
   TrendingDown,
   Remove as RemoveIcon,
   Download as DownloadIcon,
-  DateRange as DateRangeIcon,
 } from '@mui/icons-material'
 import {
-  LineChart,
   Line,
   AreaChart,
   Area,

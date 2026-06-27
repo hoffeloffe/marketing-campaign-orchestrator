@@ -26,16 +26,13 @@ import {
   ListItemText,
   ListItemSecondaryAction,
   Divider,
-  Paper,
 } from '@mui/material'
 import {
   Schedule as ScheduleIcon,
-  Event as EventIcon,
   Today as TodayIcon,
   DateRange as DateRangeIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Add as AddIcon,
   Article as ArticleIcon,
   Image as ImageIcon,
   VideoLibrary as VideoIcon,
